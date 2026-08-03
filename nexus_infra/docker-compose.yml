@@ -1,0 +1,23 @@
+version: "3.8"
+
+services:
+  nexus_db:
+    image: pgvector/pgvector:pg16
+    container_name: nexus_db
+    environment:
+      POSTGRES_DB: nexus_events
+      POSTGRES_USER: nexus_user
+      POSTGRES_PASSWORD: nexusprime
+    ports:
+      - "6432:5432"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    restart: on-failure:5
+    volumes:
+      - nexus_db_persistent_data:/var/lib/postgresql/data
+
+volumes:
+  nexus_db_persistent_data:
