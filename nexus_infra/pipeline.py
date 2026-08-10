@@ -4,9 +4,6 @@ from services.VectorEngine import VectorEngineService
 
 
 if __name__ == "__main__":
-    with open("raw_logs.txt", "w") as f:
-        f.write("2026-08-03T10:00:00Z | ERROR | Critical database timeout detected in tenant_alpha database pool\n")
-        f.write("2026-08-03T10:01:00Z | INFO  | User authentication success for tenant_beta\n")
     engine = VectorEngineService()
     logs_to_ingest = process_log_file("raw_logs.txt")
     engine.ingest_validated_batch(logs_to_ingest)
