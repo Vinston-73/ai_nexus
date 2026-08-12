@@ -1,3 +1,5 @@
+from typing import Any, Dict, Optional
+
 from pydantic import BaseModel, Field, field_validator
 import datetime
 import re 
@@ -7,6 +9,7 @@ class LogIngestSchema(BaseModel):
     timestamp:datetime.datetime
     event_type:str=Field(...,min_length=1)
     raw_payload:str=Field(...,min_length=1)
+    metadata:Dict[str,Any]=Field(default_factory=dict)
     
     @field_validator("tenant_id")
     @classmethod
@@ -15,14 +18,17 @@ class LogIngestSchema(BaseModel):
             raise ValueError("tenant_id contains invalid characters")
         return v
 
-class VectorSearchQuery(BaseModel):
+class HybridSearchQuery(BaseModel):
     tenant_id:str
     query_text:str
-    top_kint=Field(default=3,ge=1,le=10)
+    event_type:Optional[str]=None
+    metadata_filter:Dict[str,Any]=Field(default_factory=dict)
+    top_k:int=Field(default=3,ge=1,le=10)
     
 class SearchResultItem(BaseModel):
     tenant_id:str
     event_type:str
     raw_payload:str
+    metadata:Dict[str,Any]
     similarity_score:float
     

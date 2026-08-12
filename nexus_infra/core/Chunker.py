@@ -29,14 +29,16 @@ def process_log_file(filepath:str)->list[LogIngestSchema]:
             chunks=chunk_log_message(raw_message,CHUNK_SIZE,CHUNK_OVERLAP)
             parsed_dt=datetime.fromisoformat(timestamp_str.strip().replace("Z","+00:00"))
             
-            for chunk in chunks:
-                record=LogIngestSchema(
-                    tenant_id=tenant_id,
-                    timestamp=parsed_dt,
-                    event_type=log_level.strip(),
-                    raw_payload=chunk,
-                    metadata={"source":filepath,"length":len(chunk)}
+            status_code=500 if "ERROR" in log_level else 200
+            region="us-east-1" if "tenant_alpha" in tenant_id else "eu-west-1"
+            record=LogIngestSchema(
+                tenant_id=tenant_id,
+                timestamp=parsed_dt,
+                event_type=log_level.strip(),
+                raw_payload=raw_message,
+                metadata={"status_code": status_code, "region": region, "environment": "production"}
                 )
-                validated_batch.append(record)
+            validated_batch.append(record)
+
     return validated_batch
  

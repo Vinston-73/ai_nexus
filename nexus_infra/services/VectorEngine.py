@@ -2,7 +2,7 @@ import psycopg
 from pgvector.psycopg import register_vector
 from config import DB_CONNECTION_STRING
 from core.Embeddings import EmbeddingEngine
-from schemas.Events import LogIngestSchema, SearchResultItem, VectorSearchQuery
+from schemas.Events import HybridSearchQuery, LogIngestSchema, SearchResultItem, VectorSearchQuery
 
 
 class VectorEngineService:
@@ -35,17 +35,20 @@ class VectorEngineService:
                 conn.commit()
         print(f"Ingested and indexed {len(batch)} records into PostgreSQL with hnsw.")
         
-    def search_similar(self,query:VectorSearchQuery)->list[SearchResultItem]:
+    def search_hybrid(self,query:HybridSearchQuery)->list[SearchResultItem]:
        query_vector=self.embedder.generate(query.query_text)
-       sql="""SELECT tenant_id,event_type,raw_payload,1-(embedding <=> %s) AS similarity_score
+       sql="""SELECT tenant_id,event_type,raw_payload,metadata,1-(embedding <=> %s) AS similarity_score
               FROM stream_events
               WHERE tenant_id=%s
+                AND (%s::text is NULL OR event_type=%s)
+                AND (%s::jsonb='{}'::jsonb OR metadata @> %s::jsonb)  
               ORDER BY embedding <=>%s ASC
               LIMIT %s;""" 
+       metadata_json = psycopg.types.json.Jsonb(query.metadata_filter)
        with psycopg.connect(self.db_uri) as conn:
             register_vector(conn)
             with conn.cursor() as cursor:
-                cursor.execute(sql, (query_vector,query.tenant_id,query_vector,query.top_k))
+                cursor.execute(sql, (query_vector,query.tenant_id,query.event_type,query.event_type,metadata_json,metadata_json,query_vector,query.top_k))
                 rows=cursor.fetchall()
-       return [SearchResultItem(tenant_id=r[0],event_type=[1],raw_payload=r[2],similarity_score=round(float(r[3]),4))
+       return [SearchResultItem(tenant_id=r[0],event_type=r[1],raw_payload=r[2],metadata=r[3],similarity_score=round(float(r[4]),4))
                for r in rows]
