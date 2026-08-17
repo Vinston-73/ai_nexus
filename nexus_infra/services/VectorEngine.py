@@ -1,42 +1,51 @@
 import psycopg
-from pgvector.psycopg import register_vector
+from pgvector.psycopg import Vector, register_vector, register_vector_async
 from config import DB_CONNECTION_STRING
 from core.Embeddings import EmbeddingEngine
-from schemas.Events import HybridSearchQuery, LogIngestSchema, SearchResultItem, VectorSearchQuery
+from database.connection import DatabasePoolManager
+from schemas.Events import HybridSearchQuery, LogIngestSchema, SearchResultItem
 
 
 class VectorEngineService:
-    def __init__(self,db_uri:str=DB_CONNECTION_STRING):
-        self.db_uri=db_uri
+    def __init__(self,pool_manager:DatabasePoolManager):
+        self.pool=pool_manager.pool
         self.embedder=EmbeddingEngine()
         
-    def ingest_validated_batch(self,batch: list[LogIngestSchema]):
-        with psycopg.connect(self.db_uri) as conn:
-            register_vector(conn)
-            with conn.cursor() as cursor:
-                cursor.execute("Set app.current_tenant_id='tenant_alpha';")
-                for record in batch:
-                    vector=self.embedder.generate(record.raw_payload)
-                    sql="""INSERT INTO stream_events(
-                        tenant_id,
-                        timestamp,
-                        event_type,
-                        raw_payload,
-                        metadata,
-                        embedding) 
-                        VALUES (%S,%S,%S,%S,%S,%S);"""
-                    cursor.execute(sql,
-                                   (
-                                       record.tenant_id,
-                                       record.timestamp,
-                                       record.event_type,
-                                       record.raw_payload,
-                                       psycopg.types.json.Jsonb(record.metadata),vector))
-                conn.commit()
-        print(f"Ingested and indexed {len(batch)} records into PostgreSQL with hnsw.")
+    async def ingest_validated_batch(self,batch: list[LogIngestSchema]):
+        async with self.pool.connection() as conn:
+            await register_vector_async(conn)
+            async with conn.transaction():
+                async with conn.cursor() as cursor:
+                    await cursor.execute("Set app.current_tenant_id='tenant_alpha';")
+                    for record in batch:
+                        try:
+                            vector=Vector(self.embedder.generate(record.raw_payload))
+                            sql="""INSERT INTO stream_events(
+                            tenant_id,
+                            timestamp,
+                            event_type,
+                            raw_payload,
+                            metadata,
+                            embedding) 
+                            VALUES (%s,%s,%s,%s,%s,%s);
+                            """
+                            await cursor.execute(sql,
+                                (
+                                record.tenant_id,
+                                record.timestamp,
+                                record.event_type,
+                                record.raw_payload,
+                                psycopg.types.json.Jsonb(record.metadata),vector))
+                                        
+                        except Exception as e:
+                            print(f"Error inserting record for tenant {record.tenant_id}: {e}")
+            
+                
+        print(f"Ingested and indexed {len(batch)} records into PostgreSQL with hnsw.{record.metadata}")
         
-    def search_hybrid(self,query:HybridSearchQuery)->list[SearchResultItem]:
-       query_vector=self.embedder.generate(query.query_text)
+    async def search_hybrid(self,query:HybridSearchQuery)->list[SearchResultItem]:
+       query_vector=Vector(self.embedder.generate(query.query_text))
+       metadata_json = psycopg.types.json.Jsonb(query.metadata_filter)
        sql="""SELECT tenant_id,event_type,raw_payload,metadata,1-(embedding <=> %s) AS similarity_score
               FROM stream_events
               WHERE tenant_id=%s
@@ -44,11 +53,12 @@ class VectorEngineService:
                 AND (%s::jsonb='{}'::jsonb OR metadata @> %s::jsonb)  
               ORDER BY embedding <=>%s ASC
               LIMIT %s;""" 
-       metadata_json = psycopg.types.json.Jsonb(query.metadata_filter)
-       with psycopg.connect(self.db_uri) as conn:
-            register_vector(conn)
-            with conn.cursor() as cursor:
-                cursor.execute(sql, (query_vector,query.tenant_id,query.event_type,query.event_type,metadata_json,metadata_json,query_vector,query.top_k))
-                rows=cursor.fetchall()
+       
+       async with self.pool.connection() as conn:
+            await register_vector_async(conn)
+            async with conn.cursor() as cursor:
+                await cursor.execute(sql, (query_vector,query.tenant_id,query.event_type,query.event_type,metadata_json,metadata_json,query_vector,query.top_k))
+                rows=await cursor.fetchall()
+            
        return [SearchResultItem(tenant_id=r[0],event_type=r[1],raw_payload=r[2],metadata=r[3],similarity_score=round(float(r[4]),4))
                for r in rows]

@@ -14,7 +14,7 @@ class LogIngestSchema(BaseModel):
     @field_validator("tenant_id")
     @classmethod
     def validate_tenant_format(cls,v:str)-> str:
-        if not re.match(r"^[a-zA-Z0-9]+$",v):
+        if not re.match(r"^[a-zA-Z0-9_]+$",v):
             raise ValueError("tenant_id contains invalid characters")
         return v
 

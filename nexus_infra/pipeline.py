@@ -1,20 +1,46 @@
+import asyncio
+import sys
+import sys
+from time import time
+
 from core.Chunker import process_log_file
-from schemas.Events import HybridSearchQuery, VectorSearchQuery
+from database.connection import DatabasePoolManager
+from schemas.Events import HybridSearchQuery
 from services.VectorEngine import VectorEngineService
 
 
-if __name__ == "__main__":
-    with open("raw_logs.txt", "w") as f:
-        f.write("2026-08-03T10:00:00Z | ERROR | Critical database pool connection timeout in tenant_alpha\n")
-        f.write("2026-08-03T10:01:00Z | INFO  | User login successfully authenticated in tenant_alpha\n")
-        f.write("2026-08-03T10:02:00Z | ERROR | High memory consumption warning in tenant_beta service\n")
-    engine = VectorEngineService()
-    logs_to_ingest = process_log_file("raw_logs.txt")
-    engine.ingest_validated_batch(logs_to_ingest)
-    hybrid_query=HybridSearchQuery(tenant_id="tenant_alpha",query_text="database timeout error",event_type="ERROR",metadata_filter={"status_code":500,"region":"us-east-1"},top_k=2)
-    results=engine.search_hybrid(hybrid_query)
-    for item in results:
-        print(f"[score:{item.similarity_score}] (payload:{item.tenant_id}) metadata:{item.metadata}")
+async def main():
+    db_pool = DatabasePoolManager(min_size=2, max_size=5)
+    await db_pool.open()
+    engine = VectorEngineService(db_pool)
+    logs = process_log_file("raw_logs.txt")
+    await engine.ingest_validated_batch(logs)
+    print("\n Simulating 10 concurrent hybrid search requests...")
+    start_time = time()
+    search_tasks = [
+        engine.search_hybrid(
+            HybridSearchQuery(
+                tenant_id="tenant_alpha",
+                query_text=f"Iteration {i}: database pool timeout error",
+                event_type="ERROR",
+                metadata_filter={"status_code": 500},
+                top_k=1
+            )
+        )
+        for i in range(10)
+    ]
+    results = await asyncio.gather(*search_tasks)
+    elapsed = time() - start_time
+    print(f"⚡ Executed 10 concurrent vector queries in {elapsed:.4f} seconds!")
+    print(f"Sample Result from Query 1: {results[0][0].raw_payload}")
+    stats = db_pool.get_stats()
+    print(f"📊 Runtime Pool Stats: {stats}")
+    await db_pool.close()
+    
    
+if __name__ == "__main__":
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
+    asyncio.run(main())
     

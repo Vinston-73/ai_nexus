@@ -26,7 +26,6 @@ def process_log_file(filepath:str)->list[LogIngestSchema]:
             timestamp_str,log_level,raw_message=line.split("|",2)
             tenant_match=re.search(r"tenant_([a-zA-Z0-9]+)",raw_message)
             tenant_id=tenant_match.group(0) if tenant_match else "system_global"
-            chunks=chunk_log_message(raw_message,CHUNK_SIZE,CHUNK_OVERLAP)
             parsed_dt=datetime.fromisoformat(timestamp_str.strip().replace("Z","+00:00"))
             
             status_code=500 if "ERROR" in log_level else 200
