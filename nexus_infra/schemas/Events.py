@@ -32,3 +32,11 @@ class SearchResultItem(BaseModel):
     metadata:Dict[str,Any]
     similarity_score:float
     
+
+class RRFSearchQuery(BaseModel):
+    tenant_id: str = Field(..., min_length=3, max_length=50)
+    query_text: str = Field(..., min_length=1)
+    event_type: Optional[str] = Field(default=None)
+    metadata_filter: Dict[str, Any] = Field(default_factory=dict)
+    top_k: int = Field(default=5, ge=1, le=50)
+    rrf_k: int = Field(default=60, ge=1, le=100)

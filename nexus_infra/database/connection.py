@@ -1,16 +1,11 @@
-
-
-
 from psycopg_pool import AsyncConnectionPool
 from pgvector.psycopg import register_vector_async
 from config import DB_CONNECTION_STRING
 
 async def configure_connection(conn):
-    """Executes automatically ONCE whenever a connection socket is spawned by the pool."""
     await register_vector_async(conn)
 
 class DatabasePoolManager:
-    """Manages an asynchronous PostgrSQL connection pool for high-throughtput vector queries."""
     def __init__(self,db_uri:str=DB_CONNECTION_STRING,min_size:int=2,max_size:int=5):
         self.pool=AsyncConnectionPool(
             conninfo=db_uri,

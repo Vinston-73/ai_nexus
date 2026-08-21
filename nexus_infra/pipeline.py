@@ -2,7 +2,6 @@ import asyncio
 import sys
 import sys
 from time import time
-
 from core.Chunker import process_log_file
 from database.connection import DatabasePoolManager
 from schemas.Events import HybridSearchQuery
@@ -10,7 +9,7 @@ from services.VectorEngine import VectorEngineService
 
 
 async def main():
-    db_pool = DatabasePoolManager(min_size=2, max_size=5)
+    db_pool = DatabasePoolManager()
     await db_pool.open()
     engine = VectorEngineService(db_pool)
     logs = process_log_file("raw_logs.txt")
@@ -31,10 +30,10 @@ async def main():
     ]
     results = await asyncio.gather(*search_tasks)
     elapsed = time() - start_time
-    print(f"⚡ Executed 10 concurrent vector queries in {elapsed:.4f} seconds!")
+    print(f" Executed 10 concurrent vector queries in {elapsed:.4f} seconds!")
     print(f"Sample Result from Query 1: {results[0][0].raw_payload}")
     stats = db_pool.get_stats()
-    print(f"📊 Runtime Pool Stats: {stats}")
+    print(f" Runtime Pool Stats: {stats}")
     await db_pool.close()
     
    
