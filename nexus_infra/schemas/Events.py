@@ -40,3 +40,11 @@ class RRFSearchQuery(BaseModel):
     metadata_filter: Dict[str, Any] = Field(default_factory=dict)
     top_k: int = Field(default=5, ge=1, le=50)
     rrf_k: int = Field(default=60, ge=1, le=100)
+    
+class RRFSearchResult(BaseModel):
+    tenant_id: str = Field(..., min_length=3, max_length=50)
+    event_type: Optional[str] = Field(default=None)
+    raw_payload: Dict[str, Any] = Field(default_factory=dict)
+    similarity_score: float = Field(..., ge=0.0, le=1.0)
+    fused_rank: int = Field(..., ge=1)
+    source: str = Field(..., description="Which retriever produced this result")
