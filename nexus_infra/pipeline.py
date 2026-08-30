@@ -17,21 +17,36 @@ async def main():
     print("\n Simulating 10 concurrent hybrid search requests...")
     start_time = time()
     search_tasks = [
-        engine.search_hybrid(
-            HybridSearchQuery(
+        engine.lexical_search(
+            HybridSearchQuery( 
                 tenant_id="tenant_alpha",
                 query_text=f"Iteration {i}: database pool timeout error",
-                event_type="ERROR",
-                metadata_filter={"status_code": 500},
-                top_k=1
-            )
+                # event_type="ERROR",
+                # metadata_filter={"status_code": 500},
+                # top_k=1
+                )
         )
-        for i in range(10)
-    ]
+        for i in range(10)]
+    # +[    
+    #     engine.search_hybrid(
+    #         HybridSearchQuery(
+    #             tenant_id="tenant_alpha",
+    #             query_text=f"Iteration {i}: database pool timeout error",
+    #             event_type="ERROR",
+    #             metadata_filter={"status_code": 500},
+    #             top_k=1
+    #         )
+    #     )
+    #     for i in range(10)
+    # ]
     results = await asyncio.gather(*search_tasks)
     elapsed = time() - start_time
     print(f" Executed 10 concurrent vector queries in {elapsed:.4f} seconds!")
-    print(f"Sample Result from Query 1: {results[0][0].raw_payload}")
+    if results and results[0] and len(results[0]) > 0:
+        print(f"Sample Result from Query 1: {results[0][0].raw_payload}")
+    else:
+        print("No results returned for Query 1.")
+
     stats = db_pool.get_stats()
     print(f" Runtime Pool Stats: {stats}")
     await db_pool.close()
