@@ -21,31 +21,50 @@ async def main():
             HybridSearchQuery( 
                 tenant_id="tenant_alpha",
                 query_text=f"Iteration {i}: database pool timeout error",
-                # event_type="ERROR",
-                # metadata_filter={"status_code": 500},
-                # top_k=1
+                event_type="ERROR",
+                metadata_filter={"status_code": 500},
+                top_k=1
                 )
         )
-        for i in range(10)]
-    # +[    
-    #     engine.search_hybrid(
-    #         HybridSearchQuery(
-    #             tenant_id="tenant_alpha",
-    #             query_text=f"Iteration {i}: database pool timeout error",
-    #             event_type="ERROR",
-    #             metadata_filter={"status_code": 500},
-    #             top_k=1
-    #         )
-    #     )
-    #     for i in range(10)
-    # ]
+        for i in range(10)]+[    
+        engine.search_hybrid(
+            HybridSearchQuery(
+                tenant_id="tenant_alpha",
+                query_text=f"Iteration {i}: database pool timeout error",
+                event_type="ERROR",
+                metadata_filter={"status_code": 500},
+                top_k=1
+            )
+        )
+        for i in range(10)
+    ]
+    
     results = await asyncio.gather(*search_tasks)
+    Lexical_results=await engine.lexical_search(
+        HybridSearchQuery(
+        tenant_id="tenant_alpha",
+        query_text=" database pool timeout error",
+        event_type="ERROR",
+        metadata_filter={"status_code": 500},
+        top_k=1 ))
+    Hybrid_results=await engine.search_hybrid(
+        HybridSearchQuery(
+        tenant_id="tenant_alpha",
+        query_text=f" database pool timeout error",
+        event_type="ERROR",
+        metadata_filter={"status_code": 500},
+        top_k=1))
+    fused_results=await engine.rrf_search(Lexical_results,Hybrid_results)
     elapsed = time() - start_time
     print(f" Executed 10 concurrent vector queries in {elapsed:.4f} seconds!")
     if results and results[0] and len(results[0]) > 0:
         print(f"Sample Result from Query 1: {results[0][0].raw_payload}")
     else:
         print("No results returned for Query 1.")
+
+    print("\nFused RRF Results:")
+    for rank, r in enumerate(fused_results[:5], start=1):
+        print(f"{rank}. {r.raw_payload} -> fused_score={r.fused_score}")
 
     stats = db_pool.get_stats()
     print(f" Runtime Pool Stats: {stats}")

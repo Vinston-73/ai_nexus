@@ -2,7 +2,9 @@ from typing import Any, Dict, Optional
 
 from pydantic import BaseModel, Field, field_validator
 import datetime
-import re 
+import re
+
+from sqlalchemy import text 
 
 class LogIngestSchema(BaseModel):
     tenant_id:str=Field(...,min_length=3,max_length=50)
@@ -44,7 +46,8 @@ class RRFSearchQuery(BaseModel):
 class RRFSearchResult(BaseModel):
     tenant_id: str = Field(..., min_length=3, max_length=50)
     event_type: Optional[str] = Field(default=None)
-    raw_payload: Dict[str, Any] = Field(default_factory=dict)
+    raw_payload: str = Field(..., min_length=1)
+    metadata: Dict[str, Any] = Field(default_factory=dict)
     similarity_score: float = Field(..., ge=0.0, le=1.0)
-    fused_rank: int = Field(..., ge=1)
+    fused_score: float = Field(..., ge=0.0)
     source: str = Field(..., description="Which retriever produced this result")

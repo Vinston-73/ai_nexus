@@ -3,7 +3,7 @@ from pgvector.psycopg import Vector, register_vector, register_vector_async
 from config import DB_CONNECTION_STRING
 from core.Embeddings import EmbeddingEngine
 from database.connection import DatabasePoolManager
-from schemas.Events import HybridSearchQuery, LogIngestSchema, SearchResultItem
+from schemas.Events import HybridSearchQuery, LogIngestSchema, RRFSearchResult, SearchResultItem
 
 
 class VectorEngineService:
@@ -76,12 +76,12 @@ class VectorEngineService:
 
         sql = """
         SELECT tenant_id, event_type, raw_payload, metadata,
-               1 - (embedding <=> %s) AS similarity_score
+               1 - (embedding <=> %s::vector) AS similarity_score
         FROM stream_events
         WHERE tenant_id = %s
           AND (%s::text IS NULL OR event_type = %s)
           AND (%s::jsonb = '{}'::jsonb OR metadata @> %s::jsonb)
-        ORDER BY embedding <=> %s ASC
+        ORDER BY embedding <=> %s::vector ASC
         LIMIT %s;
         """
 
@@ -113,3 +113,33 @@ class VectorEngineService:
             )
             for r in rows
         ]
+        
+    async def rrf_search(self,lexical:list[SearchResultItem],hybrid:list[SearchResultItem],k: int=60)->list[RRFSearchResult]:
+        
+        fused_scores={}
+        for result in [lexical,hybrid]:
+            for rank,item in enumerate(result,start=1):
+                score=1/(rank+k)
+                key=item.raw_payload
+                if key in fused_scores:
+                    fused_scores[key]["score"]+=score
+                else:
+                    fused_scores[key]={
+                        "score":score,
+                        "tenant_id":item.tenant_id,
+                        "event_type":item.event_type,
+                        "raw_payload":item.raw_payload,
+                        "metadata":item.metadata,
+                        "similarity_score":item.similarity_score
+                    }
+                sorted_results=sorted(fused_scores.values(),key=lambda x:x["score"],reverse=True)
+        return [RRFSearchResult(
+            
+            tenant_id=r["tenant_id"],
+            event_type=r["event_type"],
+            raw_payload=r["raw_payload"],
+            metadata=r["metadata"],
+            similarity_score=r["similarity_score"],
+            fused_score=round(r["score"],4),
+            source="RRF"
+        ) for r in sorted_results]
