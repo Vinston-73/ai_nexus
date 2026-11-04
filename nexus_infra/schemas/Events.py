@@ -20,6 +20,13 @@ class LogIngestSchema(BaseModel):
             raise ValueError("tenant_id contains invalid characters")
         return v
 
+class LexicalSearchQuery(BaseModel):
+    tenant_id:str
+    query_text:str
+    event_type:Optional[str]=None
+    metadata_filter:Dict[str,Any]=Field(default_factory=dict)
+    top_k:int=Field(default=3,ge=1,le=10)
+    
 class HybridSearchQuery(BaseModel):
     tenant_id:str
     query_text:str
@@ -51,3 +58,11 @@ class RRFSearchResult(BaseModel):
     similarity_score: float = Field(..., ge=0.0, le=1.0)
     fused_score: float = Field(..., ge=0.0)
     source: str = Field(..., description="Which retriever produced this result")
+
+class Reranked_Search_Result(BaseModel):
+    tenant_id:str=Field(...,min_length=3,max_length=50)
+    event_type:Optional[str]=Field(default=None)
+    raw_payload:str=Field(...,min_length=1)
+    metadata:Dict[str,Any]=Field(default_factory=dict)
+    rrf_score:float=Field(...,ge=0.0)
+    reranked_score:float=Field(...,ge=0.0)
