@@ -61,7 +61,7 @@ async def main():
             metadata_filter={"status_code": 500},
             top_k=4)
     fused_results=await engine.rrf_search_hybrid_async(Lexical_results,Hybrid_results)
-    reranked_results=await engine.Reranked_Search_List(query,fused_results)
+    reranked_results=await engine.reranked_search_list(query,fused_results)
     elapsed = time() - start_time
     print(f" Executed 10 concurrent vector queries in {elapsed:.4f} seconds!")
     if results and results[0] and len(results[0]) > 0:

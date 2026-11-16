@@ -17,7 +17,8 @@ class VectorEngineService:
             await register_vector_async(conn)
             async with conn.transaction(): 
                 async with conn.cursor() as cursor:
-                    await cursor.execute("SET app.current_tenant_id='tenant_alpha';")
+                    tenant_id = batch[0].tenant_id;
+                    await cursor.execute("SELECT set_config('app.current_tenant_id', %s, true);",(str(tenant_id),))
                     for record in batch:
                         try:
                             vector = self.embedder.generate(record.raw_payload)
@@ -77,8 +78,8 @@ class VectorEngineService:
         SELECT tenant_id, event_type, raw_payload, metadata,
                1 - (embedding <=> %s::vector) AS similarity_score
         FROM stream_events
-        WHERE tenant_id = %s
-          AND (%s::text IS NULL OR event_type = %s)
+
+          WHERE (%s::text IS NULL OR event_type = %s)
           AND (%s::jsonb = '{}'::jsonb OR metadata @> %s::jsonb)
         ORDER BY embedding <=> %s::vector ASC
         LIMIT %s;
@@ -91,7 +92,6 @@ class VectorEngineService:
                     sql,
                     (
                         query_vector,
-                        query.tenant_id,
                         query.event_type,
                         query.event_type,
                         metadata_json,
@@ -114,7 +114,7 @@ class VectorEngineService:
         ]
         
     async def rrf_search_hybrid_async(self,lexicalSearch,hybridSearch)->list[RRFSearchResult]:
-        k=60
+        k=20
         fused_scores={}
         for result in [lexicalSearch,hybridSearch]:
             for rank,item in enumerate(result,start=1):
@@ -131,7 +131,7 @@ class VectorEngineService:
                         "metadata":item.metadata,
                         "similarity_score":item.similarity_score
                     }
-                sorted_results=sorted(fused_scores.values(),key=lambda x:x["score"],reverse=True)
+            sorted_results=sorted(fused_scores.values(),key=lambda x:x["score"],reverse=True)
         return [RRFSearchResult(
             
             tenant_id=r["tenant_id"],
@@ -143,7 +143,7 @@ class VectorEngineService:
             source="RRF"
         ) for r in sorted_results]
         
-    async def Reranked_Search_List(self,query:HybridSearchQuery,rrf_results:list[RRFSearchResult])->list[Reranked_Search_Result]:
+    async def reranked_search_list(self,query:HybridSearchQuery,rrf_results:list[RRFSearchResult])->list[Reranked_Search_Result]:
             
         model = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')
         pairs=[[query.query_text,doc.raw_payload] for doc in rrf_results]
