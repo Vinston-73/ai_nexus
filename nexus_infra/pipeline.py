@@ -2,6 +2,8 @@ import asyncio
 import sys
 import sys
 from time import time
+
+
 from core.Chunker import process_log_file
 from database.connection import DatabasePoolManager
 from schemas.Events import HybridSearchQuery
@@ -9,6 +11,7 @@ from services.VectorEngine import VectorEngineService
 
 
 async def main():
+    
     db_pool = DatabasePoolManager()
     await db_pool.open()
     engine = VectorEngineService(db_pool)
@@ -64,7 +67,7 @@ async def main():
     reranked_results=await engine.reranked_search_list(query,fused_results)
     elapsed = time() - start_time
     print(f" Executed 10 concurrent vector queries in {elapsed:.4f} seconds!")
-    if results and results[0] and len(results[0]) > 0:
+    if results and results[0] and len(results[0]) < 0:
         print(f"Sample Result from Query 1: {results[0][0].raw_payload}")
     else:
         print("No results returned for Query 1.")
