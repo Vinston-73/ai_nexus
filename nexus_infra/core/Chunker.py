@@ -1,6 +1,4 @@
 from datetime import datetime
-
-from config import CHUNK_OVERLAP, CHUNK_SIZE
 from schemas.Events import LogIngestSchema
 import re
 
@@ -13,8 +11,6 @@ def chunk_log_message(message:str,size:int,overlap:int)-> list[str]:
         start+=(size - overlap)
     return chunks
 
-#chunks=chunk_log_message(message,CHUNK_SIZE,CHUNK_OVERLAP)
-#print(chunks)
 
 def process_log_file(filepath:str)->list[LogIngestSchema]:
     validated_batch=[]

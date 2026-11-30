@@ -12,7 +12,8 @@ class DatabasePoolManager:
             min_size=min_size,
             max_size=max_size,
             open=False,
-            timeout=5.0
+            timeout=5.0,
+            configure=configure_connection
         )
     
     async def open(self):

@@ -14,7 +14,6 @@ class VectorEngineService:
         
     async def ingest_validated_batch(self, batch: list[LogIngestSchema]):
         async with self.pool.connection() as conn:
-            await register_vector_async(conn)
             async with conn.transaction(): 
                 async with conn.cursor() as cursor:
                     tenant_id = batch[0].tenant_id;
@@ -56,7 +55,6 @@ class VectorEngineService:
         """
         
         async with self.pool.connection() as conn:
-            await register_vector_async(conn)
             async with conn.cursor() as cursor:
                 await cursor.execute(sql, (query.query_text,query.query_text,query.top_k or 10))
                 rows=await cursor.fetchall()
@@ -86,7 +84,6 @@ class VectorEngineService:
         """
 
         async with self.pool.connection() as conn:
-            await register_vector_async(conn)
             async with conn.cursor() as cursor:
                 await cursor.execute(
                     sql,
@@ -145,9 +142,9 @@ class VectorEngineService:
         
     async def reranked_search_list(self,query:HybridSearchQuery,rrf_results:list[RRFSearchResult])->list[Reranked_Search_Result]:
             
-        model = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')
+        # model = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')
         pairs=[[query.query_text,doc.raw_payload] for doc in rrf_results]
-        scores=model.predict(pairs)
+        scores=self.embedder.cross_encode(pairs)
         print("hell",scores)
         Reranked_list=[Reranked_Search_Result(
             tenant_id=doc.tenant_id,

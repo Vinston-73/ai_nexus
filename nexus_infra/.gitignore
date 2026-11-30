@@ -1,3 +1,4 @@
 config.py
 docker-compose.yml
 raw_logs.txt
+.env
