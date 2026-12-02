@@ -55,7 +55,6 @@ class RRFSearchResult(BaseModel):
     event_type: Optional[str] = Field(default=None)
     raw_payload: str = Field(..., min_length=1)
     metadata: Dict[str, Any] = Field(default_factory=dict)
-    similarity_score: float = Field(..., ge=0.0, le=1.0)
     fused_score: float = Field(..., ge=0.0)
     source: str = Field(..., description="Which retriever produced this result")
 
@@ -64,5 +63,4 @@ class Reranked_Search_Result(BaseModel):
     event_type:Optional[str]=Field(default=None)
     raw_payload:str=Field(...,min_length=1)
     metadata:Dict[str,Any]=Field(default_factory=dict)
-    rrf_score:float=Field(...,ge=0.0)
     reranked_score:float=Field(...,ge=0.0)

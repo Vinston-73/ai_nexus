@@ -126,7 +126,7 @@ class VectorEngineService:
                         "event_type":item.event_type,
                         "raw_payload":item.raw_payload,
                         "metadata":item.metadata,
-                        "similarity_score":item.similarity_score
+                       
                     }
             sorted_results=sorted(fused_scores.values(),key=lambda x:x["score"],reverse=True)
         return [RRFSearchResult(
@@ -135,14 +135,12 @@ class VectorEngineService:
             event_type=r["event_type"],
             raw_payload=r["raw_payload"],
             metadata=r["metadata"],
-            similarity_score=r["similarity_score"],
             fused_score=round(r["score"],4),
             source="RRF"
         ) for r in sorted_results]
         
     async def reranked_search_list(self,query:HybridSearchQuery,rrf_results:list[RRFSearchResult])->list[Reranked_Search_Result]:
             
-        # model = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')
         pairs=[[query.query_text,doc.raw_payload] for doc in rrf_results]
         scores=self.embedder.cross_encode(pairs)
         print("hell",scores)
@@ -151,7 +149,6 @@ class VectorEngineService:
             event_type=doc.event_type,
             raw_payload=doc.raw_payload,
             metadata=doc.metadata,
-            rrf_score=doc.fused_score,
             reranked_score=round(score,4),
             
         )for doc,score in zip(rrf_results,scores)]    
