@@ -1,0 +1,24 @@
+<html>
+    <head>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <title>hello</title>
+    <body>
+        <div><input type="file" id="doc"/></div>
+        
+        <div><button onClick="HandleSubmit()">submit</button></div>
+        
+        <script>
+            async function HandleSubmit() {
+                const FileInput=document.getElementById("doc")
+                const Formdata=new FormData();
+                Formdata.append("doc",FileInput.files[0]);
+                fetch("http://localhost:8000/doc",{
+                    method:"POST",
+                    body:Formdata
+                })
+                window.location.href="SearchPage.html"
+            }
+        </script>
+    </body>
+</html>
