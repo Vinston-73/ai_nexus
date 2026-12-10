@@ -39,6 +39,13 @@ async def search_link(doctext:str=Form(...),doc:UploadFile=File(...)):
     print(text)
     return {"doc":doc,"doctext":doctext,"text":text}
 
+@app.post("/query")
+async def search_query(query:str=Form(...)):
+    
+    # content=await doc.read()
+    # text=content.decode('utf-8')
+    print(query)
+    return {"doctext":query}
 # @app.get("/health")
 # async def health():
 #     return db_pool.get_stats()

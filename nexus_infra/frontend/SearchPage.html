@@ -1,7 +1,16 @@
 <html>
+    <head>
+        <link rel="stylesheet" href="style.css"/>
+    </head>
     <body>
-        <input type="text" placeholder="enter query(error log)"/>
-        <button type="submit">submit</button>
-
+    <form action="http://localhost:8000/query" method="POST">
+        <div class="container">
+            <h1 class="heading">INSERT QUERY</h1>
+            <input class="inputtext" name="query" type="text" placeholder="enter query(error log)"/>
+            <button class="submitbutton" type="submit">submit</button>
+        </div>
+    
+    </form>
+        
     </body>
 </html>
