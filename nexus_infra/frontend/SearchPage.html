@@ -1,16 +1,102 @@
-<html>
-    <head>
-        <link rel="stylesheet" href="style.css"/>
-    </head>
-    <body>
-    <form action="http://localhost:8000/query" method="POST">
-        <div class="container">
-            <h1 class="heading">INSERT QUERY</h1>
-            <input class="inputtext" name="query" type="text" placeholder="enter query(error log)"/>
-            <button class="submitbutton" type="submit">submit</button>
-        </div>
-    
-    </form>
-        
-    </body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log Search</title>
+
+    <style>
+        body{
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            min-height:100vh;
+            background:#f4f4f4;
+            font-family:Arial,sans-serif;
+        }
+
+        .container{
+            background:white;
+            padding:20px;
+            border-radius:10px;
+            box-shadow:0 0 10px rgba(0,0,0,0.1);
+            width:400px;
+        }
+
+        h1{
+            text-align:center;
+        }
+
+        input{
+            width:100%;
+            padding:10px;
+            margin-top:10px;
+            box-sizing:border-box;
+        }
+
+        button{
+            width:100%;
+            padding:10px;
+            margin-top:10px;
+            cursor:pointer;
+        }
+
+        pre{
+            margin-top:20px;
+            white-space:pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>INSERT QUERY</h1>
+
+        <input
+            id="queryInput"
+            type="text"
+            placeholder="Enter error log"
+        >
+
+        <button onclick="sendQuery()">
+            Search
+        </button>
+
+        <pre id="result"></pre>
+    </div>
+
+    <script>
+        async function sendQuery() {
+
+            const query =
+                document.getElementById("queryInput").value;
+
+            console.log("Sending:", query);
+
+            const response = await fetch(
+                "http://localhost:8000/search/",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        tenant_id:111,
+                        query_text: query,
+                        top_k: 10,
+                        metadata_filter: {}
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            console.log(data);
+
+            document.getElementById("result").textContent =
+                JSON.stringify(data, null, 2);
+        }
+    </script>
+
+</body>
 </html>
