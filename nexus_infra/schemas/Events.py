@@ -64,3 +64,9 @@ class Reranked_Search_Result(BaseModel):
     raw_payload:str=Field(...,min_length=1)
     metadata:Dict[str,Any]=Field(default_factory=dict)
     reranked_score:float=Field(...,ge=0.0)
+    
+class User_Register(BaseModel):
+    username:str
+    email:str
+    password:str
+    

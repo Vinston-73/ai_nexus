@@ -1,10 +1,13 @@
 
+from datetime import datetime,UTC
+import uuid
+
 import psycopg
 from pgvector.psycopg import Vector, register_vector, register_vector_async
 from config import DB_CONNECTION_STRING
 from core.Embeddings import EmbeddingEngine
 from database.connection import DatabasePoolManager
-from schemas.Events import HybridSearchQuery, LogIngestSchema, RRFSearchResult, Reranked_Search_Result,  SearchResultItem
+from schemas.Events import HybridSearchQuery, LogIngestSchema, RRFSearchResult, Reranked_Search_Result,  SearchResultItem, User_Register
 from sentence_transformers import CrossEncoder
 
 class VectorEngineService:
@@ -155,3 +158,41 @@ class VectorEngineService:
         
         Reranked_list.sort(key=lambda x:x.reranked_score,reverse=True) 
         return Reranked_list
+
+    async def register_service(self,data:User_Register):
+        print("Function called")
+        print(data)
+        async with self.pool.connection()as conn:
+            async with conn.transaction():
+                async with conn.cursor() as cursor:
+                    try:
+                        print("Before execute")
+                        id=uuid.uuid4()
+                        disabled=False
+                        
+                        created_at=datetime.now(UTC)
+                        sql="""
+                            INSERT INTO users(
+                                id,
+                                username,
+                                email,
+                                hashed_password,
+                                disabled,
+                                created_at) VALUES (%s,%s,%s,%s,%s,%s)"""
+                        await cursor.execute(
+                                sql,
+                                (
+                                    id,
+                                    data.username,
+                                    data.email,
+                                    "hello",
+                                    disabled,
+                                    created_at,
+                                ),
+                            )
+                            
+                    except Exception as e:
+                            print(f"Error inserting record for tenant {id}: {e}")
+                
+                
+        

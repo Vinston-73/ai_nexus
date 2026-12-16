@@ -51,6 +51,10 @@ async def search_link(doctext:str=Form(...),doc:UploadFile=File(...)):
     print(text)
     return {"doc":doc,"doctext":doctext,"text":text}
 
+# @app.post("/")
+# async def user_register(data:)
+
+
 # @app.post("/query")
 # async def search_query(query:str=Form(...)):
     
